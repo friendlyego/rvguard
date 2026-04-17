@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="description" content="RiverGuard Marketplace — plastic block trading platform" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>RiverGuard Marketplace</title>
+  <style>
+    /* ── Design tokens ── */
+    :root {
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --bg-primary:   #ffffff;
+      --bg-secondary: #f5f6f8;
+      --bg-tertiary:  #eceef2;
+      --text-primary:   #1a1d23;
+      --text-secondary: #4b5260;
+      --text-tertiary:  #8a91a0;
+      --border-primary:   #d0d4de;
+      --border-secondary: #e2e5ed;
+      --border-tertiary: #e2e5ed;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --c-primary:      #0F6E56;
+      --c-primary-lt:   #1D9E75;
+      --c-primary-dk:   #085041;
+      --c-blue:         #185FA5;
+      --c-blue-lt:      #378ADD;
+      --c-amber:        #BA7517;
+      --c-amber-lt:     #EF9F27;
+      --c-danger:       #A32D2D;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    #app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 3px; }
+    input, select, textarea, button { font-family: inherit; }
+    button { touch-action: manipulation; }
+
+    /* ── Layout ── */
+    #shell { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 220px;
+      background: var(--c-primary-dk);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .sb-header { padding: 1.5rem 1.25rem 1rem; display: flex; align-items: center; justify-content: space-between; }
+    .sb-brand { display: flex; flex-direction: column; }
+    .sb-brand-row { display: flex; align-items: center; gap: 8px; }
+    .sb-brand-title { color: #fff; font-weight: 600; font-size: 15px; }
+    .sb-brand-sub { color: #5DCAA5; font-size: 11px; margin-top: 1px; }
+    .sb-close { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 22px; cursor: pointer; padding: 4px; line-height: 1; display: none; }
+    .sb-nav { padding: 0 0.75rem; flex: 1; overflow-y: auto; }
+    .sb-nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: var(--radius-md); margin-bottom: 2px;
+      border: none; cursor: pointer; background: transparent;
+      color: rgba(255,255,255,0.65); font-size: 13px; text-align: left;
+      transition: background 0.12s, color 0.12s;
+    }
+    .sb-nav-btn.active { background: rgba(255,255,255,0.13); color: #fff; font-weight: 500; }
+    .sb-nav-btn:hover:not(.active) { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
+    .sb-nav-icon { font-size: 15px; width: 20px; text-align: center; }
+    .sb-footer { padding: 1rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sb-user { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .sb-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--c-primary-lt); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 600; flex-shrink: 0; }
+    .sb-user-name { margin: 0; font-size: 12px; color: #fff; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-logout { width: 100%; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); border: 0.5px solid rgba(255,255,255,0.15); padding: 8px; border-radius: var(--radius-md); cursor: pointer; font-size: 12px; }
+    .sb-logout:hover { background: rgba(255,255,255,0.14); }
+
+    /* ── Mobile header ── */
+    #mobile-header {
+      display: none; align-items: center; justify-content: space-between;
+      padding: 0 1rem; height: 52px; background: var(--c-primary-dk); flex-shrink: 0;
+    }
+    .mh-menu { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding: 4px; line-height: 1; }
+    .mh-title { display: flex; align-items: center; gap: 6px; color: #fff; font-weight: 600; font-size: 14px; }
+    .mh-spacer { width: 32px; }
+
+    /* ── Mobile drawer overlay ── */
+    #drawer-overlay {
+      display: none; position: fixed; inset: 0; z-index: 1500;
+      background: rgba(0,0,0,0.5);
+    }
+    #drawer-overlay.open { display: block; }
+    #drawer-sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100%; z-index: 1600; display: flex; flex-direction: column; }
+
+    /* ── Main content ── */
+    #main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    #page { flex: 1; overflow-y: auto; }
+
+    /* ── Page container ── */
+    .page-pad { padding: 1.5rem; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+
+    /* ── Stat cards ── */
+    .stat-grid { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem; flex: 1; min-width: 130px; }
+    .stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+    .stat-value { font-size: 22px; font-weight: 500; }
+    .stat-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+
+    /* ── Badge ── */
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 500;
+      padding: 3px 9px; border-radius: 99px; letter-spacing: 0.02em;
+    }
+
+    /* ── Buttons ── */
+    .btn-primary { background: var(--c-primary); color: #fff; border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: 500; padding: 9px 16px; font-size: 13px; }
+    .btn-primary:hover { background: #0d5e49; }
+    .btn-primary:active { background: var(--c-primary-dk); }
+    .btn-ghost { background: transparent; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); cursor: pointer; color: var(--text-secondary); padding: 7px 12px; font-size: 12px; }
+    .btn-ghost:hover { background: var(--bg-secondary); }
+    .btn-approve { background: #E1F5EE; color: #085041; border: 0.5px solid #9FE1CB; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; }
+    .btn-reject { background: #FCEBEB; color: #791F1F; border: 0.5px solid #F7C1C1; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .btn-remove { background: #FCEBEB; color: #791F1F; border: 0.5px solid #F7C1C1; padding: 3px 8px; border-radius: 5px; cursor: pointer; font-size: 11px; }
+    .btn-full { width: 100%; }
+
+    /* ── Form inputs ── */
+    .input {
+      width: 100%; padding: 10px 12px;
+      border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md);
+      font-size: 14px; background: var(--bg-primary); color: var(--text-primary);
+      outline: none;
+    }
+    .input:focus { border-color: var(--c-primary); }
+    .input-sm { padding: 9px 10px; font-size: 13px; }
+    .select { padding: 9px 10px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); font-size: 13px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; outline: none; }
+    .select:focus { border-color: var(--c-primary); }
+    .field-label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 5px; font-weight: 500; }
+    .field { margin-bottom: 1rem; }
+    .error-box { color: #A32D2D; font-size: 12px; background: #FCEBEB; padding: 8px 12px; border-radius: 6px; margin-bottom: 1rem; }
+
+    /* ── Notification ── */
+    #notif-container { position: fixed; top: 16px; right: 16px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; max-width: 320px; width: calc(100vw - 32px); pointer-events: none; }
+    .notif { padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; display: flex; justify-content: space-between; align-items: flex-start; box-shadow: 0 4px 12px rgba(0,0,0,0.1); pointer-events: all; }
+    .notif-close { background: none; border: none; cursor: pointer; color: inherit; font-size: 16px; margin-left: 8px; padding: 0; line-height: 1; }
+
+    /* ── Login ── */
+    #login-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; background: var(--bg-tertiary); }
+    .login-box { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 1.75rem; width: 100%; max-width: 420px; box-shadow: 0 8px 32px rgba(0,0,0,0.07); border: 0.5px solid var(--border-secondary); }
+    .tab-bar { display: flex; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 1.5rem; }
+    .tab-btn { flex: 1; padding: 9px; font-size: 13px; font-weight: 500; border: none; cursor: pointer; background: transparent; color: var(--text-secondary); transition: all 0.15s; }
+    .tab-btn.active { background: var(--c-primary); color: #fff; }
+    .hint-box { margin-top: 1rem; padding: 12px; background: var(--bg-secondary); border-radius: var(--radius-md); font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+    /* ── Block card ── */
+    .block-card { background: var(--bg-primary); border: 0.5px solid var(--border-tertiary); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; }
+    .block-card-img { background: linear-gradient(135deg,#E1F5EE,#E6F1FB); height: 90px; display: flex; align-items: center; justify-content: center; font-size: 44px; position: relative; }
+    .block-card-status { position: absolute; top: 8px; right: 8px; }
+    .block-card-body { padding: 0.9rem; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .block-card-title { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.3; }
+    .block-card-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .block-card-location { font-size: 12px; color: var(--text-secondary); }
+    .block-card-footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+    .block-card-actions { display: flex; gap: 6px; }
+    .block-price-label { margin: 0; font-size: 11px; color: var(--text-secondary); }
+    .block-price { margin: 0; font-size: 17px; font-weight: 600; }
+    .block-top-bid { margin: 0; font-size: 11px; color: var(--c-amber); }
+
+    /* ── Marketplace grid ── */
+    .market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+    .market-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .market-search { flex: 1 1 180px; min-width: 160px; padding: 9px 12px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); font-size: 13px; background: var(--bg-primary); color: var(--text-primary); outline: none; }
+    .market-search:focus { border-color: var(--c-primary); }
+
+    /* ── Modal ── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1200; padding: 1rem; }
+    .modal-box { background: var(--bg-primary); border-radius: var(--radius-lg); border: 0.5px solid var(--border-tertiary); padding: 1.5rem; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: 0 16px 48px rgba(0,0,0,0.18); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .modal-close { background: none; border: none; cursor: pointer; font-size: 20px; color: var(--text-secondary); padding: 4px; line-height: 1; }
+    .modal-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+    .modal-detail-cell { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 12px; }
+    .modal-detail-label { margin: 0; font-size: 11px; color: var(--text-secondary); }
+    .modal-detail-val { margin: 3px 0 0; font-size: 13px; font-weight: 500; }
+
+    /* ── Progress bar ── */
+    .prog-bar { height: 6px; background: var(--bg-secondary); border-radius: 99px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+
+    /* ── Analytics/dashboard grids ── */
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+
+    /* ── Order tracking ── */
+    .tracking-wrap { overflow-x: auto; }
+    .tracking-steps { display: flex; align-items: flex-start; min-width: 360px; }
+    .track-step { display: flex; align-items: flex-start; flex: 1; }
+    .track-step:last-child { flex: 0; }
+    .track-circle-wrap { display: flex; flex-direction: column; align-items: center; }
+    .track-circle { width: 28px; height: 28px; border-radius: 50%; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    .track-label { font-size: 10px; margin-top: 4px; white-space: nowrap; text-align: center; }
+    .track-line { flex: 1; height: 2px; margin: 13px 4px 0; }
+
+    /* ── Bid filter pills ── */
+    .pill-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { padding: 5px 12px; font-size: 12px; border-radius: 99px; border: 0.5px solid var(--border-secondary); cursor: pointer; font-weight: 400; background: transparent; color: var(--text-secondary); transition: all 0.15s; }
+    .pill.active { background: var(--c-primary); color: #fff; font-weight: 500; border-color: var(--c-primary); }
+
+    /* ── Table ── */
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { text-align: left; padding: 10px 12px; font-weight: 500; font-size: 12px; color: var(--text-secondary); border-bottom: 0.5px solid var(--border-tertiary); white-space: nowrap; background: var(--bg-secondary); }
+    .tbl td { padding: 10px 12px; border-bottom: 0.5px solid var(--border-tertiary); }
+    .tbl .mono { font-family: monospace; color: var(--text-secondary); font-size: 11px; }
+
+    /* ── Impact ── */
+    .impact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+
+    /* ── Location tags ── */
+    .loc-tag { background: #E1F5EE; color: #085041; font-size: 12px; padding: 5px 11px; border-radius: 99px; display: inline-flex; align-items: center; gap: 5px; }
+
+    /* ── Empty state ── */
+    .empty-state { text-align: center; color: var(--text-secondary); padding: 4rem 1rem; }
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+
+    /* ── Responsive breakpoints ── */
+    @media (max-width: 640px) {
+      #sidebar { display: none; }
+      #mobile-header { display: flex; }
+      .sb-close { display: block; }
+      .market-grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+      .stat-card { min-width: 100px; }
+      .stat-value { font-size: 18px; }
+      .page-pad { padding: 1rem; }
+      .dash-grid { grid-template-columns: 1fr; }
+      .modal-detail-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 400px) {
+      .market-grid { grid-template-columns: 1fr; }
+      .modal-box { padding: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="notif-container"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   THEME COLORS
+════════════════════════════════════════════════ */
+const C = {
+  primary:     "#0F6E56",
+  primaryLt:   "#1D9E75",
+  primaryDk:   "#085041",
+  blue:        "#185FA5",
+  blueLt:      "#378ADD",
+  amber:       "#BA7517",
+  amberLt:     "#EF9F27",
+  danger:      "#A32D2D",
+};
+
+/* ════════════════════════════════════════════════
+   DATA
+════════════════════════════════════════════════ */
+const INITIAL_BLOCKS = [
+  { id:"B001", name:"PET Block Alpha",    type:"PET",   weight:120, location:"Musi River, Hyderabad",     price:4800,  status:"available", collected:"2026-04-01", image:"🧴", desc:"High-grade PET collected from urban stretch.",           purity:92 },
+  { id:"B002", name:"HDPE Composite",     type:"HDPE",  weight:85,  location:"Godavari, Rajahmundry",     price:3200,  status:"bidding",   collected:"2026-04-03", image:"🥛", desc:"Dense HDPE block, suitable for pipe manufacturing.",      purity:88 },
+  { id:"B003", name:"Mixed Bundle #7",    type:"Mixed", weight:200, location:"Krishna River, Vijayawada", price:6000,  status:"available", collected:"2026-04-05", image:"♻️", desc:"Mixed plastics, ideal for construction aggregates.",       purity:74 },
+  { id:"B004", name:"PET Clear Stream",   type:"PET",   weight:95,  location:"Tungabhadra, Kurnool",      price:3800,  status:"sold",      collected:"2026-03-28", image:"🧴", desc:"Crystal-clear PET with minimal contamination.",           purity:96 },
+  { id:"B005", name:"HDPE Industrial",    type:"HDPE",  weight:160, location:"Periyar, Kerala",           price:5500,  status:"bidding",   collected:"2026-04-07", image:"🥛", desc:"Industrial-grade HDPE from river cleanup.",               purity:85 },
+  { id:"B006", name:"PVC Marine Block",   type:"PVC",   weight:70,  location:"Cauvery, Mysuru",           price:2200,  status:"available", collected:"2026-04-08", image:"🪣", desc:"PVC collected from river delta zone.",                    purity:79 },
+  { id:"B007", name:"PET Mega Batch",     type:"PET",   weight:310, location:"Yamuna, Delhi",             price:11000, status:"available", collected:"2026-04-09", image:"🧴", desc:"Large batch from urban river RiverGuard unit.",           purity:91 },
+  { id:"B008", name:"LDPE Soft Mix",      type:"LDPE",  weight:55,  location:"Sabarmati, Ahmedabad",      price:1800,  status:"available", collected:"2026-04-10", image:"🛍️", desc:"Soft plastic films, useful for composite production.",    purity:71 },
+];
+
+const INITIAL_BIDS = [
+  { id:"BID001", blockId:"B002", buyerId:"buyer1", buyerName:"EcoRecycle Ltd",   amount:3400, time:"2026-04-11 09:15", status:"pending"  },
+  { id:"BID002", blockId:"B002", buyerId:"buyer2", buyerName:"GreenMelt Co.",    amount:3600, time:"2026-04-11 11:30", status:"pending"  },
+  { id:"BID003", blockId:"B005", buyerId:"buyer1", buyerName:"EcoRecycle Ltd",   amount:5700, time:"2026-04-12 08:00", status:"pending"  },
+  { id:"BID004", blockId:"B004", buyerId:"buyer3", buyerName:"PlastiCore India", amount:4100, time:"2026-03-30 14:20", status:"approved" },
+];
+
+const INITIAL_ORDERS = [
+  { id:"ORD001", blockId:"B004", buyerId:"buyer3", buyerName:"PlastiCore India", amount:4100, status:"delivered", date:"2026-03-31", step:5 },
+];
+
+const USERS = [
+  { id:"admin1", name:"Municipal Authority", email:"admin@riverguard.in", password:"admin123", role:"admin" },
+  { id:"buyer1", name:"EcoRecycle Ltd",       email:"eco@recycle.in",      password:"buyer123", role:"buyer" },
+  { id:"buyer2", name:"GreenMelt Co.",         email:"green@melt.in",       password:"buyer123", role:"buyer" },
+  { id:"buyer3", name:"PlastiCore India",      email:"plasticore@india.in", password:"buyer123", role:"buyer" },
+];
+
+/* ════════════════════════════════════════════════
+   APP STATE
+════════════════════════════════════════════════ */
+const state = {
+  user: null,
+  activePage: "",
+  blocks: JSON.parse(JSON.stringify(INITIAL_BLOCKS)),
+  bids: JSON.parse(JSON.stringify(INITIAL_BIDS)),
+  orders: JSON.parse(JSON.stringify(INITIAL_ORDERS)),
+  extraUsers: [],
+  notifs: [],
+  mobileDrawerOpen: false,
+  // modal state
+  bidModal: null,   // block object
+};
+
+/* ════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════ */
+const TYPE_EMOJI = { PET:"🧴", HDPE:"🥛", Mixed:"♻️", PVC:"🪣", LDPE:"🛍️" };
+const TYPE_COLOR = { PET:"#378ADD", HDPE:"#0F6E56", Mixed:"#EF9F27", PVC:"#D4537E", LDPE:"#7F77DD" };
+const ORDER_STEPS = ["Collection","Processing","Packaging","Shipped","Delivered"];
+const ADMIN_NAV = [
+  { id:"dashboard", icon:"📊", label:"Dashboard"  },
+  { id:"inventory", icon:"📦", label:"Inventory"  },
+  { id:"bids",      icon:"🔨", label:"Manage Bids"},
+  { id:"analytics", icon:"📈", label:"Analytics"  },
+  { id:"users",     icon:"👥", label:"Users"      },
+];
+const BUYER_NAV = [
+  { id:"marketplace", icon:"🏪", label:"Marketplace" },
+  { id:"mybids",      icon:"🔨", label:"My Bids"     },
+  { id:"orders",      icon:"📋", label:"My Orders"   },
+  { id:"impact",      icon:"🌿", label:"Impact Stats"},
+];
+
+function fmt(n) { return n.toLocaleString('en-IN'); }
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function badgeHtml(type) {
+  const map = {
+    PET:       { bg:"#E6F1FB", color:"#0C447C", label:"PET"  },
+    HDPE:      { bg:"#EAF3DE", color:"#27500A", label:"HDPE" },
+    Mixed:     { bg:"#FAEEDA", color:"#633806", label:"Mixed"},
+    PVC:       { bg:"#FBEAF0", color:"#72243E", label:"PVC"  },
+    LDPE:      { bg:"#EEEDFE", color:"#3C3489", label:"LDPE" },
+    available: { bg:"#E1F5EE", color:"#085041", label:"Available" },
+    bidding:   { bg:"#FAEEDA", color:"#633806", label:"Bidding"   },
+    sold:      { bg:"#F1EFE8", color:"#555",    label:"Sold"      },
+    approved:  { bg:"#E1F5EE", color:"#085041", label:"Approved"  },
+    pending:   { bg:"#FAEEDA", color:"#633806", label:"Pending"   },
+    rejected:  { bg:"#FCEBEB", color:"#791F1F", label:"Rejected"  },
+    delivered: { bg:"#E1F5EE", color:"#085041", label:"Delivered" },
+    admin:     { bg:"#EEEDFE", color:"#3C3489", label:"Admin"     },
+    buyer:     { bg:"#E6F1FB", color:"#0C447C", label:"Buyer"     },
+  };
+  const s = map[type] || { bg:"#F1EFE8", color:"#444", label: type };
+  return `<span class="badge" style="background:${s.bg};color:${s.color}">${esc(s.label)}</span>`;
+}
+
+function statCardHtml(label, value, sub, color) {
+  return `<div class="stat-card">
+    <p class="stat-label">${esc(label)}</p>
+    <p class="stat-value" style="color:${color||'var(--text-primary)'}">${esc(String(value))}</p>
+    ${sub ? `<p class="stat-sub">${esc(sub)}</p>` : ""}
+  </div>`;
+}
+
+function progBarHtml(pct, color) {
+  return `<div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color}"></div></div>`;
+}
+
+/* ════════════════════════════════════════════════
+   NOTIFICATIONS
+════════════════════════════════════════════════ */
+function addNotif(msg, type="success") {
+  const id = Date.now();
+  state.notifs.push({ id, msg, type });
+  renderNotifs();
+  setTimeout(() => {
+    state.notifs = state.notifs.filter(n => n.id !== id);
+    renderNotifs();
+  }, 4000);
+}
+
+function renderNotifs() {
+  const container = document.getElementById("notif-container");
+  if (!container) return;
+  container.innerHTML = state.notifs.map(n => {
+    const bg = n.type==="success"?"#E1F5EE": n.type==="error"?"#FCEBEB":"#FAEEDA";
+    const co = n.type==="success"?"#085041": n.type==="error"?"#791F1F":"#633806";
+    const bo = n.type==="success"?"#9FE1CB": n.type==="error"?"#F7C1C1":"#FAC775";
+    return `<div class="notif" style="background:${bg};color:${co};border:0.5px solid ${bo}">
+      <span>${esc(n.msg)}</span>
+      <button class="notif-close" onclick="dismissNotif(${n.id})">×</button>
+    </div>`;
+  }).join("");
+}
+
+function dismissNotif(id) {
+  state.notifs = state.notifs.filter(n => n.id !== id);
+  renderNotifs();
+}
+
+/* ════════════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════════════ */
+function setPage(id) {
+  state.activePage = id;
+  state.mobileDrawerOpen = false;
+  renderAll();
+}
+
+function currentNav() {
+  return state.user?.role === "admin" ? ADMIN_NAV : BUYER_NAV;
+}
+
+/* ════════════════════════════════════════════════
+   LOGIN / LOGOUT
+════════════════════════════════════════════════ */
+function doLogin() {
+  const email    = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-pass").value;
+  const allUsers = [...USERS, ...state.extraUsers];
+  const u = allUsers.find(u => u.email === email && u.password === password);
+  if (u) {
+    state.user = u;
+    if (!USERS.find(x=>x.id===u.id)) state.extraUsers.push(u);
+    state.activePage = u.role === "admin" ? "dashboard" : "marketplace";
+    renderAll();
+  } else {
+    document.getElementById("login-error").textContent = "Invalid credentials. Try admin@riverguard.in / admin123";
+    document.getElementById("login-error").style.display = "block";
+  }
+}
+
+function doRegister() {
+  const name  = document.getElementById("reg-name").value.trim();
+  const email = document.getElementById("reg-email").value.trim();
+  const pass  = document.getElementById("reg-pass").value;
+  const pass2 = document.getElementById("reg-pass2").value;
+  const errEl = document.getElementById("reg-error");
+  errEl.style.display = "none";
+  const allUsers = [...USERS, ...state.extraUsers];
+  if (!name) return showRegErr("Company name is required");
+  if (!email.includes("@")) return showRegErr("Enter a valid email");
+  if (pass.length < 6) return showRegErr("Password must be at least 6 characters");
+  if (pass !== pass2) return showRegErr("Passwords do not match");
+  if (allUsers.find(u=>u.email===email)) return showRegErr("Email already registered");
+  const newUser = { id:`buyer${Date.now()}`, name, email, password:pass, role:"buyer" };
+  state.extraUsers.push(newUser);
+  state.user = newUser;
+  state.activePage = "marketplace";
+  renderAll();
+}
+
+function showRegErr(msg) {
+  const el = document.getElementById("reg-error");
+  el.textContent = msg; el.style.display = "block";
+}
+
+function doLogout() {
+  state.user = null;
+  state.activePage = "";
+  state.mobileDrawerOpen = false;
+  renderAll();
+}
+
+function switchTab(tab) {
+  document.getElementById("tab-login").classList.toggle("active", tab==="login");
+  document.getElementById("tab-register").classList.toggle("active", tab==="register");
+  document.getElementById("form-login").style.display    = tab==="login"    ? "" : "none";
+  document.getElementById("form-register").style.display = tab==="register" ? "" : "none";
+  document.getElementById("login-error").style.display = "none";
+  const errReg = document.getElementById("reg-error");
+  if (errReg) errReg.style.display = "none";
+}
+
+/* ════════════════════════════════════════════════
+   BID LOGIC
+════════════════════════════════════════════════ */
+function openBidModal(blockId) {
+  state.bidModal = state.blocks.find(b=>b.id===blockId);
+  renderModal();
+}
+
+function closeBidModal() {
+  state.bidModal = null;
+  const overlay = document.getElementById("modal-overlay");
+  if (overlay) overlay.remove();
+}
+
+function submitBid() {
+  const block = state.bidModal;
+  if (!block) return;
+  const amount = Number(document.getElementById("bid-input").value);
+  const errEl  = document.getElementById("bid-error");
+  errEl.style.display = "none";
+  if (!amount || amount < block.price) {
+    errEl.textContent = `Bid must be at least ₹${fmt(block.price)}`;
+    errEl.style.display = "block"; return;
+  }
+  const pendingBids = state.bids.filter(b=>b.blockId===block.id && b.status==="pending").sort((a,b)=>b.amount-a.amount);
+  const topBid = pendingBids[0];
+  if (topBid && amount <= topBid.amount) {
+    errEl.textContent = `Bid must exceed current top bid ₹${fmt(topBid.amount)}`;
+    errEl.style.display = "block"; return;
+  }
+  const newBid = {
+    id:`BID${Date.now()}`, blockId:block.id, buyerId:state.user.id, buyerName:state.user.name,
+    amount, time:new Date().toISOString().slice(0,16).replace("T"," "), status:"pending"
+  };
+  state.bids.push(newBid);
+  state.blocks = state.blocks.map(b => b.id===block.id ? {...b, status:"bidding"} : b);
+  addNotif(`Bid of ₹${fmt(amount)} placed on ${block.name}`);
+  closeBidModal();
+  renderPage();
+}
+
+function approveBid(bidId) {
+  const bid = state.bids.find(b=>b.id===bidId);
+  if (!bid) return;
+  state.bids = state.bids.map(x =>
+    x.id===bidId ? {...x, status:"approved"} :
+    x.blockId===bid.blockId && x.id!==bidId ? {...x, status:"rejected"} : x
+  );
+  state.blocks = state.blocks.map(b => b.id===bid.blockId ? {...b, status:"sold"} : b);
+  const newOrder = { id:`ORD${Date.now()}`, blockId:bid.blockId, buyerId:bid.buyerId,
+    buyerName:bid.buyerName, amount:bid.amount, status:"delivered",
+    date:new Date().toISOString().slice(0,10), step:5 };
+  state.orders.push(newOrder);
+  addNotif(`Bid by ${bid.buyerName} approved for ₹${fmt(bid.amount)}`);
+  renderPage();
+}
+
+function rejectBid(bidId) {
+  const bid = state.bids.find(b=>b.id===bidId);
+  if (!bid) return;
+  state.bids = state.bids.map(x => x.id===bidId ? {...x, status:"rejected"} : x);
+  const remaining = state.bids.filter(b=>b.blockId===bid.blockId && b.id!==bidId && b.status==="pending");
+  if (remaining.length===0) {
+    state.blocks = state.blocks.map(b => b.id===bid.blockId && b.status==="bidding" ? {...b, status:"available"} : b);
+  }
+  addNotif(`Bid by ${bid.buyerName} rejected`, "warning");
+  renderPage();
+}
+
+function addBlock() {
+  const get = id => document.getElementById(id)?.value?.trim() || "";
+  const name     = get("ab-name");
+  const weight   = get("ab-weight");
+  const location = get("ab-location");
+  const price    = get("ab-price");
+  const purity   = get("ab-purity");
+  const type     = get("ab-type") || "PET";
+  const desc     = get("ab-desc");
+  const errEl    = document.getElementById("ab-error");
+  if (errEl) errEl.style.display = "none";
+  if (!name) return showAddErr("Block name is required");
+  if (!weight || isNaN(weight) || Number(weight)<=0) return showAddErr("Enter a valid weight");
+  if (!location) return showAddErr("Location is required");
+  if (!price || isNaN(price) || Number(price)<=0) return showAddErr("Enter a valid price");
+  if (purity && (Number(purity)<0||Number(purity)>100)) return showAddErr("Purity must be 0–100");
+  const id = `B${String(state.blocks.length+1).padStart(3,"0")}`;
+  state.blocks.push({ id, name, type, weight:Number(weight), location, price:Number(price),
+    purity:Number(purity)||80, image:TYPE_EMOJI[type]||"📦",
+    status:"available", collected:new Date().toISOString().slice(0,10),
+    desc: desc || "Freshly collected block." });
+  addNotif(`Block "${name}" added to inventory`);
+  renderPage();
+}
+
+function showAddErr(msg) {
+  const el = document.getElementById("ab-error");
+  if (!el) return;
+  el.textContent = msg; el.style.display = "block";
+}
+
+function deleteBlock(blockId) {
+  state.blocks = state.blocks.filter(b=>b.id!==blockId);
+  addNotif("Block removed from inventory", "warning");
+  renderPage();
+}
+
+/* ════════════════════════════════════════════════
+   RENDER SIDEBAR
+════════════════════════════════════════════════ */
+function sidebarHtml(closable) {
+  const nav = currentNav();
+  const u = state.user;
+  const navItems = nav.map(n => `
+    <button class="sb-nav-btn${state.activePage===n.id?" active":""}" onclick="setPage('${n.id}')">
+      <span class="sb-nav-icon">${n.icon}</span>${esc(n.label)}
+    </button>`).join("");
+  return `
+    <div class="sb-header">
+      <div class="sb-brand">
+        <div class="sb-brand-row"><span style="font-size:20px">🌊</span><span class="sb-brand-title">RiverGuard</span></div>
+        <span class="sb-brand-sub">Marketplace</span>
+      </div>
+      ${closable ? `<button class="sb-close" onclick="closeDrawer()">×</button>` : ""}
+    </div>
+    <nav class="sb-nav">${navItems}</nav>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar">${esc(u.name.charAt(0))}</div>
+        <div style="min-width:0">
+          <p class="sb-user-name">${esc(u.name.length>18?u.name.slice(0,17)+"…":u.name)}</p>
+          ${badgeHtml(u.role)}
+        </div>
+      </div>
+      <button class="sb-logout" onclick="doLogout()">Sign Out</button>
+    </div>`;
+}
+
+/* ════════════════════════════════════════════════
+   RENDER LOGIN PAGE
+════════════════════════════════════════════════ */
+function renderLoginPage() {
+  return `
+  <div id="login-page">
+    <div style="margin-bottom:1.5rem;text-align:center">
+      <div style="font-size:44px;margin-bottom:8px">🌊</div>
+      <h1 style="font-size:24px;font-weight:600;color:${C.primary};margin:0;letter-spacing:-0.02em">RiverGuard Marketplace</h1>
+      <p style="color:var(--text-secondary);margin:8px 0 0;font-size:14px">Waste to Value — Connecting Rivers to Recyclers</p>
+    </div>
+    <div class="login-box">
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tab-login"    onclick="switchTab('login')">Sign In</button>
+        <button class="tab-btn"        id="tab-register" onclick="switchTab('register')">Register</button>
+      </div>
+      <!-- Login form -->
+      <div id="form-login">
+        <div class="field"><label class="field-label">Email</label>
+          <input id="login-email" class="input" type="email" placeholder="admin@riverguard.in"
+            onkeydown="if(event.key==='Enter')doLogin()" value="admin@riverguard.in" /></div>
+        <div class="field"><label class="field-label">Password</label>
+          <input id="login-pass" class="input" type="password" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter')doLogin()" value="admin123" /></div>
+        <p id="login-error" class="error-box" style="display:none"></p>
+        <button class="btn-primary btn-full" onclick="doLogin()" style="padding:11px">Sign In</button>
+        <div class="hint-box"><strong>Admin:</strong> admin@riverguard.in / admin123<br><strong>Buyer:</strong> eco@recycle.in / buyer123</div>
+      </div>
+      <!-- Register form -->
+      <div id="form-register" style="display:none">
+        <div class="field"><label class="field-label">Company Name</label>
+          <input id="reg-name"  class="input" placeholder="Your company" /></div>
+        <div class="field"><label class="field-label">Email</label>
+          <input id="reg-email" class="input" type="email" placeholder="company@email.com" /></div>
+        <div class="field"><label class="field-label">Password</label>
+          <input id="reg-pass"  class="input" type="password" placeholder="Min. 6 characters" /></div>
+        <div class="field"><label class="field-label">Confirm Password</label>
+          <input id="reg-pass2" class="input" type="password" placeholder="Repeat password"
+            onkeydown="if(event.key==='Enter')doRegister()" /></div>
+        <p id="reg-error" class="error-box" style="display:none"></p>
+        <button class="btn-primary btn-full" onclick="doRegister()" style="padding:11px">Create Account</button>
+      </div>
+    </div>
+    <p style="margin-top:1.5rem;font-size:12px;color:var(--text-tertiary)">Part of the RiverGuard AI Ecosystem • Making rivers clean</p>
+  </div>`;
+}
+
+/* ════════════════════════════════════════════════
+   PAGE RENDERERS
+════════════════════════════════════════════════ */
+function renderDashboard() {
+  const { blocks, bids, orders } = state;
+  const total   = blocks.reduce((a,b)=>a+b.weight,0);
+  const revenue = orders.reduce((a,o)=>a+o.amount,0);
+  const active  = blocks.filter(b=>b.status!=="sold").length;
+  const co2     = Math.round(total*2.1);
+  const byType  = ["PET","HDPE","Mixed","PVC","LDPE"].map(t => {
+    const w   = blocks.filter(b=>b.type===t).reduce((a,b)=>a+b.weight,0);
+    const pct = total ? Math.round((w/total)*100) : 0;
+    return `<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="color:var(--text-secondary)">${t}</span>
+        <span style="font-weight:500">${w} kg (${pct}%)</span>
+      </div>${progBarHtml(pct,TYPE_COLOR[t])}</div>`;
+  }).join("");
+  const recentBids = bids.slice(-5).reverse().map(b => {
+    const blk = blocks.find(bl=>bl.id===b.blockId);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border-tertiary)">
+      <div><p style="margin:0;font-size:13px;font-weight:500">${esc(b.buyerName)}</p>
+           <p style="margin:0;font-size:11px;color:var(--text-secondary)">${esc(blk?.name||b.blockId)}</p></div>
+      <div style="text-align:right"><p style="margin:0;font-size:13px;font-weight:500;color:${C.primary}">₹${fmt(b.amount)}</p>${badgeHtml(b.status)}</div>
+    </div>`;
+  }).join("");
+  const locs = [...new Set(blocks.map(b=>b.location))].map(loc =>
+    `<span class="loc-tag">📍 ${esc(loc)}</span>`).join(" ");
+  return `<div class="page-pad">
+    <h2 style="margin:0 0 1.5rem;font-weight:600;font-size:20px">Admin Dashboard</h2>
+    <div class="stat-grid">
+      ${statCardHtml("Total plastic collected",`${fmt(total)} kg`,"across all rivers",C.primary)}
+      ${statCardHtml("Active listings",active,`${blocks.filter(b=>b.status==="bidding").length} in bidding`,"")}
+      ${statCardHtml("Revenue generated",`₹${fmt(revenue)}`,"from completed sales",C.blue)}
+      ${statCardHtml("CO₂ equivalent saved",`${fmt(co2)} kg`,"estimated impact",C.amberLt)}
+    </div>
+    <div class="dash-grid">
+      <div class="card"><h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Plastic type breakdown</h3>${byType}</div>
+      <div class="card"><h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Recent bids</h3>${recentBids||'<p style="font-size:12px;color:var(--text-secondary)">No bids yet.</p>'}</div>
+      <div class="card" style="grid-column:1/-1"><h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Collection locations</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">${locs}</div></div>
+    </div>
+  </div>`;
+}
+
+function renderInventory() {
+  const search = (document._invSearch||"").toLowerCase();
+  const filtered = state.blocks.filter(b =>
+    !search || b.name.toLowerCase().includes(search) ||
+    b.location.toLowerCase().includes(search) || b.type.toLowerCase().includes(search)
+  );
+  const showForm = document._invShowForm || false;
+  const addFormHtml = showForm ? `
+    <div class="card" style="margin-bottom:1.5rem">
+      <h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Add new plastic block</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:10px">
+        <div><label class="field-label">Block Name</label><input id="ab-name" class="input input-sm" /></div>
+        <div><label class="field-label">Weight (kg)</label><input id="ab-weight" class="input input-sm" type="number" /></div>
+        <div><label class="field-label">Source Location</label><input id="ab-location" class="input input-sm" /></div>
+        <div><label class="field-label">Base Price (₹)</label><input id="ab-price" class="input input-sm" type="number" /></div>
+        <div><label class="field-label">Purity (%)</label><input id="ab-purity" class="input input-sm" type="number" /></div>
+        <div><label class="field-label">Plastic Type</label>
+          <select id="ab-type" class="select" style="width:100%">
+            ${["PET","HDPE","Mixed","PVC","LDPE"].map(t=>`<option>${t}</option>`).join("")}
+          </select></div>
+      </div>
+      <div style="margin-bottom:10px"><label class="field-label">Description (optional)</label>
+        <textarea id="ab-desc" class="input input-sm" style="height:64px;resize:vertical" placeholder="Brief description…"></textarea></div>
+      <p id="ab-error" class="error-box" style="display:none"></p>
+      <div style="display:flex;gap:8px">
+        <button class="btn-primary" onclick="addBlock()">Add Block</button>
+        <button class="btn-ghost" onclick="toggleAddForm()">Cancel</button>
+      </div>
+    </div>` : "";
+  const rows = filtered.map(b => `
+    <tr>
+      <td class="mono">${esc(b.id)}</td>
+      <td style="font-weight:500">${esc(b.image)} ${esc(b.name)}</td>
+      <td>${badgeHtml(b.type)}</td>
+      <td>${b.weight} kg</td>
+      <td style="font-size:12px;color:var(--text-secondary);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.location)}</td>
+      <td style="font-weight:500;color:${C.primary}">₹${fmt(b.price)}</td>
+      <td>${b.purity}%</td>
+      <td>${badgeHtml(b.status)}</td>
+      <td style="font-size:12px;color:var(--text-secondary)">${esc(b.collected)}</td>
+      <td>${b.status==="available"?`<button class="btn-remove" onclick="deleteBlock('${b.id}')">Remove</button>`:""}</td>
+    </tr>`).join("");
+  return `<div class="page-pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:10px">
+      <h2 style="margin:0;font-weight:600;font-size:20px">Block Inventory</h2>
+      <button class="btn-primary" onclick="toggleAddForm()">${showForm?"Cancel":"+ Add Block"}</button>
+    </div>
+    ${addFormHtml}
+    <div style="margin-bottom:1rem">
+      <input class="input input-sm" style="width:100%" placeholder="Search inventory…" value="${esc(document._invSearch||"")}"
+        oninput="document._invSearch=this.value;renderPage()" />
+    </div>
+    <div class="card" style="padding:0;overflow-x:auto">
+      <table class="tbl" style="min-width:560px">
+        <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Weight</th><th>Location</th><th>Price</th><th>Purity</th><th>Status</th><th>Collected</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function toggleAddForm() {
+  document._invShowForm = !document._invShowForm;
+  renderPage();
+}
+
+function renderManageBids() {
+  const { blocks, bids } = state;
+  const blockIds = [...new Set(bids.map(b=>b.blockId))];
+  if (!blockIds.length) return `<div class="page-pad"><h2 style="margin:0 0 1.5rem;font-weight:600;font-size:20px">Manage Bids</h2><p style="color:var(--text-secondary)">No bids to manage.</p></div>`;
+  const sections = blockIds.map(blockId => {
+    const blk = blocks.find(b=>b.id===blockId);
+    const blockBids = bids.filter(b=>b.blockId===blockId).sort((a,b)=>b.amount-a.amount);
+    const rows = blockBids.map(bid => `
+      <tr>
+        <td style="font-weight:500">${esc(bid.buyerName)}</td>
+        <td style="color:${C.primary};font-weight:500">₹${fmt(bid.amount)}</td>
+        <td style="font-size:12px;color:var(--text-secondary)">${esc(bid.time)}</td>
+        <td>${badgeHtml(bid.status)}</td>
+        <td>${bid.status==="pending"?`<div style="display:flex;gap:6px">
+          <button class="btn-approve" onclick="approveBid('${bid.id}')">Approve</button>
+          <button class="btn-reject"  onclick="rejectBid('${bid.id}')">Reject</button>
+        </div>`:`<span style="font-size:12px;color:var(--text-secondary)">—</span>`}</td>
+      </tr>`).join("");
+    return `<div class="card" style="margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+        <div>
+          <h3 style="margin:0;font-size:15px;font-weight:500">${esc(blk?.name||blockId)}</h3>
+          <p style="margin:3px 0 0;font-size:12px;color:var(--text-secondary)">Base: ₹${fmt(blk?.price||0)} · ${blk?.weight||"?"} kg · ${esc(blk?.location||"")}</p>
+        </div>${badgeHtml(blk?.status||"bidding")}
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" style="min-width:420px">
+          <thead><tr><th>Bidder</th><th>Amount</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join("");
+  return `<div class="page-pad"><h2 style="margin:0 0 1.5rem;font-weight:600;font-size:20px">Manage Bids</h2>${sections}</div>`;
+}
+
+function renderAnalytics() {
+  const { blocks, bids, orders } = state;
+  const totalWeight = blocks.reduce((a,b)=>a+b.weight,0);
+  const totalBids   = bids.length;
+  const avgBid      = totalBids ? Math.round(bids.reduce((a,b)=>a+b.amount,0)/totalBids) : 0;
+  const totalRev    = orders.reduce((a,o)=>a+o.amount,0);
+  const conv        = totalBids>0 ? Math.round((bids.filter(b=>b.status==="approved").length/totalBids)*100) : 0;
+  const byType = ["PET","HDPE","Mixed","PVC","LDPE"].map(t => {
+    const w   = blocks.filter(b=>b.type===t).reduce((a,b)=>a+b.weight,0);
+    const pct = totalWeight ? Math.round((w/totalWeight)*100) : 0;
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+        <span style="font-weight:500">${t}</span><span style="color:var(--text-secondary)">${w} kg (${pct}%)</span>
+      </div>${progBarHtml(pct,TYPE_COLOR[t])}</div>`;
+  }).join("");
+  const statusRows = ["available","bidding","sold"].map(s => {
+    const count = blocks.filter(b=>b.status===s).length;
+    const pct   = blocks.length ? Math.round((count/blocks.length)*100) : 0;
+    const sc    = {available:C.primary,bidding:C.amber,sold:"#888"}[s];
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+        <span style="font-weight:500;text-transform:capitalize">${s}</span>
+        <span style="color:var(--text-secondary)">${count} blocks (${pct}%)</span>
+      </div>${progBarHtml(pct,sc)}</div>`;
+  }).join("");
+  const envRows = [
+    { label:"Plastic diverted from rivers", value:`${totalWeight} kg`,             icon:"🌊", color:C.blue    },
+    { label:"CO₂ equivalent saved",          value:`${Math.round(totalWeight*2.1)} kg`, icon:"🌿", color:C.primary },
+    { label:"Landfill space saved",           value:`${(totalWeight*0.004).toFixed(1)} m³`, icon:"🗑️", color:C.amber },
+  ].map(s => `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:0.5px solid var(--border-tertiary)">
+    <span style="font-size:22px">${s.icon}</span>
+    <div><p style="margin:0;font-size:11px;color:var(--text-secondary)">${esc(s.label)}</p>
+    <p style="margin:0;font-size:15px;font-weight:500;color:${s.color}">${esc(s.value)}</p></div>
+  </div>`).join("");
+  const buyerMap = {};
+  bids.forEach(b => buyerMap[b.buyerName] = (buyerMap[b.buyerName]||0)+b.amount);
+  const topBuyers = Object.entries(buyerMap).sort((a,b)=>b[1]-a[1]).map(([name,total]) =>
+    `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:0.5px solid var(--border-tertiary)">
+      <span style="font-size:13px">${esc(name)}</span>
+      <span style="font-size:13px;font-weight:500;color:${C.primary}">₹${fmt(total)}</span>
+    </div>`).join("");
+  return `<div class="page-pad">
+    <h2 style="margin:0 0 1.5rem;font-weight:600;font-size:20px">Analytics & Reports</h2>
+    <div class="stat-grid">
+      ${statCardHtml("Total blocks",blocks.length,"in system","")}
+      ${statCardHtml("Total weight",`${totalWeight} kg`,"collected",C.primary)}
+      ${statCardHtml("Total bids",totalBids,"placed",C.blue)}
+      ${statCardHtml("Avg bid value",`₹${fmt(avgBid)}`,"per bid",C.amberLt)}
+      ${statCardHtml("Total revenue",`₹${fmt(totalRev)}`,"from sales",C.primary)}
+      ${statCardHtml("Bid conversion",`${conv}%`,"approved/total",C.blue)}
+    </div>
+    <div class="dash-grid">
+      <div class="card"><h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Weight by plastic type</h3>${byType}</div>
+      <div class="card"><h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Block status breakdown</h3>${statusRows}</div>
+      <div class="card"><h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Environmental impact</h3>${envRows}</div>
+      <div class="card"><h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Top buyers by bid amount</h3>
+        ${topBuyers||`<p style="font-size:12px;color:var(--text-secondary)">No bids yet.</p>`}</div>
+    </div>
+  </div>`;
+}
+
+function renderUsers() {
+  const allUsers = [...USERS, ...state.extraUsers.filter(u=>!USERS.find(x=>x.id===u.id))];
+  const rows = allUsers.map(u => `
+    <tr>
+      <td style="padding:12px 16px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:50%;flex-shrink:0;
+            background:${u.role==="admin"?"#EEEDFE":"#E1F5EE"};
+            display:flex;align-items:center;justify-content:center;
+            font-size:13px;font-weight:600;color:${u.role==="admin"?"#3C3489":"#085041"}">
+            ${esc(u.name.charAt(0))}
+          </div>
+          <span style="font-weight:500">${esc(u.name)}</span>
+        </div>
+      </td>
+      <td style="padding:12px 16px;color:var(--text-secondary);font-size:12px">${esc(u.email)}</td>
+      <td style="padding:12px 16px">${badgeHtml(u.role)}</td>
+      <td style="padding:12px 16px">${badgeHtml("available")}</td>
+    </tr>`).join("");
+  return `<div class="page-pad">
+    <h2 style="margin:0 0 1.5rem;font-weight:600;font-size:20px">User Management</h2>
+    <div class="card" style="padding:0;overflow-x:auto">
+      <table class="tbl" style="min-width:400px">
+        <thead><tr><th style="padding:10px 16px">Name</th><th style="padding:10px 16px">Email</th><th style="padding:10px 16px">Role</th><th style="padding:10px 16px">Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderMarketplace() {
+  const filter       = document._mktFilter || "all";
+  const statusFilter = document._mktStatus || "all";
+  const search       = (document._mktSearch || "").toLowerCase();
+  const sort         = document._mktSort || "newest";
+  let filtered = state.blocks.filter(b => {
+    if (filter!=="all" && b.type!==filter) return false;
+    if (statusFilter!=="all" && b.status!==statusFilter) return false;
+    if (search && !b.name.toLowerCase().includes(search) && !b.location.toLowerCase().includes(search) && !b.type.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  if (sort==="price-asc")  filtered = [...filtered].sort((a,b)=>a.price-b.price);
+  else if (sort==="price-desc") filtered = [...filtered].sort((a,b)=>b.price-a.price);
+  else if (sort==="weight") filtered = [...filtered].sort((a,b)=>b.weight-a.weight);
+  else if (sort==="purity") filtered = [...filtered].sort((a,b)=>b.purity-a.purity);
+  else filtered = [...filtered].sort((a,b)=>new Date(b.collected)-new Date(a.collected));
+  const typeOptions = ["all","PET","HDPE","Mixed","PVC","LDPE"].map(t =>
+    `<option value="${t}"${filter===t?" selected":""}>${t==="all"?"All types":t}</option>`).join("");
+  const statusOptions = [["all","All status"],["available","Available"],["bidding","Bidding"],["sold","Sold"]].map(([v,l]) =>
+    `<option value="${v}"${statusFilter===v?" selected":""}>${l}</option>`).join("");
+  const sortOptions = [["newest","Newest first"],["price-asc","Price: low → high"],["price-desc","Price: high → low"],["weight","Heaviest first"],["purity","Highest purity"]].map(([v,l]) =>
+    `<option value="${v}"${sort===v?" selected":""}>${l}</option>`).join("");
+  const cards = filtered.length ? filtered.map(b => blockCardHtml(b)).join("") :
+    `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><p>No blocks found. Try adjusting your filters.</p></div>`;
+  return `<div class="page-pad">
+    <div style="margin-bottom:1.25rem">
+      <h2 style="margin:0 0 0.25rem;font-weight:600;font-size:20px">Plastic Block Marketplace</h2>
+      <p style="margin:0;font-size:13px;color:var(--text-secondary)">${filtered.length} of ${state.blocks.length} blocks shown</p>
+    </div>
+    <div class="market-filters">
+      <input class="market-search" placeholder="Search name, type, location…" value="${esc(document._mktSearch||"")}"
+        oninput="document._mktSearch=this.value;renderPage()" />
+      <select class="select" onchange="document._mktFilter=this.value;renderPage()">${typeOptions}</select>
+      <select class="select" onchange="document._mktStatus=this.value;renderPage()">${statusOptions}</select>
+      <select class="select" onchange="document._mktSort=this.value;renderPage()">${sortOptions}</select>
+    </div>
+    <div class="market-grid">${cards}</div>
+  </div>`;
+}
+
+function blockCardHtml(b) {
+  const topBid = state.bids.filter(x=>x.blockId===b.id&&x.status==="pending").sort((a,x)=>x.amount-a.amount)[0];
+  const statusColor = {available:C.primary,bidding:C.amber,sold:"#888780"}[b.status]||"#888780";
+  const bidBtn = state.user?.role==="buyer" && b.status!=="sold" ?
+    `<button class="btn-primary" style="padding:7px 12px;font-size:12px" onclick="openBidModal('${b.id}')">
+      ${b.status==="bidding"?"Bid Again":"Bid"}</button>` : "";
+  return `<div class="block-card">
+    <div class="block-card-img">
+      <span style="font-size:44px">${b.image}</span>
+      <span class="block-card-status">${badgeHtml(b.status)}</span>
+    </div>
+    <div class="block-card-body">
+      <h3 class="block-card-title">${esc(b.name)}</h3>
+      <div class="block-card-tags">
+        ${badgeHtml(b.type)}
+        <span style="font-size:11px;color:var(--text-secondary);background:var(--bg-secondary);padding:3px 8px;border-radius:99px">${b.weight} kg</span>
+        <span style="font-size:11px;color:var(--text-secondary);background:var(--bg-secondary);padding:3px 8px;border-radius:99px">Purity ${b.purity}%</span>
+      </div>
+      <p class="block-card-location">📍 ${esc(b.location)}</p>
+      <div class="block-card-footer">
+        <div>
+          <p class="block-price-label">Base price</p>
+          <p class="block-price" style="color:${statusColor}">₹${fmt(b.price)}</p>
+          ${topBid?`<p class="block-top-bid">Top bid: ₹${fmt(topBid.amount)}</p>`:""}
+        </div>
+        <div class="block-card-actions">
+          <button class="btn-ghost" onclick="openBidModal('${b.id}')">Details</button>
+          ${bidBtn}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMyBids() {
+  const filter  = document._bidsFilter || "all";
+  const myBids  = state.bids.filter(b=>b.buyerId===state.user.id).sort((a,b)=>new Date(b.time)-new Date(a.time));
+  const filtered = filter==="all" ? myBids : myBids.filter(b=>b.status===filter);
+  const pills = ["all","pending","approved","rejected"].map(s =>
+    `<button class="pill${filter===s?" active":""}" onclick="document._bidsFilter='${s}';renderPage()">
+      ${s.charAt(0).toUpperCase()+s.slice(1)}</button>`).join("");
+  const items = filtered.map(bid => {
+    const block = state.blocks.find(b=>b.id===bid.blockId);
+    const isTop = state.bids.filter(b=>b.blockId===bid.blockId&&b.status==="pending").sort((a,b)=>b.amount-a.amount)[0]?.id===bid.id;
+    const borderColor = bid.status==="approved"?"#9FE1CB": bid.status==="rejected"?"#F7C1C1":"var(--border-tertiary)";
+    return `<div style="background:var(--bg-primary);border:0.5px solid ${borderColor};border-radius:var(--radius-lg);padding:1.25rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:32px">${block?.image||"📦"}</span>
+        <div>
+          <p style="margin:0;font-weight:500;font-size:14px">${esc(block?.name||bid.blockId)}</p>
+          <p style="margin:2px 0 0;font-size:12px;color:var(--text-secondary)">Placed: ${esc(bid.time)}</p>
+          <div style="display:flex;gap:5px;margin-top:3px;flex-wrap:wrap">
+            ${isTop&&bid.status==="pending"?`<span style="font-size:11px;background:#E1F5EE;color:#085041;padding:2px 7px;border-radius:99px">Leading bid</span>`:""}
+            ${block?badgeHtml(block.status):""}
+          </div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <p style="margin:0;font-size:18px;font-weight:600;color:${C.primary}">₹${fmt(bid.amount)}</p>
+        ${badgeHtml(bid.status)}
+      </div>
+    </div>`;
+  }).join("");
+  const empty = filtered.length===0 ? `<div class="empty-state"><div class="empty-icon">🔨</div>
+    <p>${myBids.length===0?"You haven't placed any bids yet. Browse the marketplace to start bidding.":"No bids in this category."}</p></div>` : "";
+  return `<div class="page-pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:10px">
+      <h2 style="margin:0;font-weight:600;font-size:20px">My Bids</h2>
+      <div class="pill-bar">${pills}</div>
+    </div>
+    ${empty}<div style="display:flex;flex-direction:column;gap:10px">${items}</div>
+  </div>`;
+}
+
+function renderOrders() {
+  const myOrders = state.orders.filter(o=>o.buyerId===state.user.id);
+  if (!myOrders.length) return `<div class="page-pad">
+    <h2 style="margin:0 0 1.5rem;font-weight:600;font-size:20px">My Orders</h2>
+    <div class="empty-state"><div class="empty-icon">📋</div><p>No orders yet. Win a bid to create an order.</p></div>
+  </div>`;
+  const items = myOrders.map(order => {
+    const block = state.blocks.find(b=>b.id===order.blockId);
+    const step  = order.step ?? (order.status==="delivered" ? 5 : 2);
+    const steps = ORDER_STEPS.map((s,i) => {
+      const done = i < step;
+      const bg   = done ? C.primary : "var(--bg-secondary)";
+      const bc   = done ? C.primary : "var(--border-tertiary)";
+      const co   = done ? "#fff" : "var(--text-secondary)";
+      const lc   = done ? C.primary : "var(--text-secondary)";
+      const line = i<ORDER_STEPS.length-1 ? `<div class="track-line" style="background:${i<step-1?C.primary:"var(--bg-secondary)"}"></div>` : "";
+      return `<div class="track-step">
+        <div class="track-circle-wrap">
+          <div class="track-circle" style="background:${bg};border:2px solid ${bc};color:${co}">${done?"✓":i+1}</div>
+          <span class="track-label" style="color:${lc}">${esc(s)}</span>
+        </div>${line}
+      </div>`;
+    }).join("");
+    return `<div class="card" style="margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:10px">
+        <div>
+          <p style="margin:0;font-size:12px;color:var(--text-secondary);font-family:monospace">Order ${esc(order.id)}</p>
+          <h3 style="margin:3px 0 0;font-weight:500;font-size:16px">${esc(block?.name||order.blockId)}</h3>
+          <p style="margin:3px 0 0;font-size:12px;color:var(--text-secondary)">Ordered on ${esc(order.date)}</p>
+        </div>
+        <div style="text-align:right">
+          <p style="margin:0;font-size:20px;font-weight:600;color:${C.primary}">₹${fmt(order.amount)}</p>
+          ${badgeHtml(order.status)}
+        </div>
+      </div>
+      <div class="tracking-wrap"><div class="tracking-steps">${steps}</div></div>
+    </div>`;
+  }).join("");
+  return `<div class="page-pad"><h2 style="margin:0 0 1.5rem;font-weight:600;font-size:20px">My Orders</h2>${items}</div>`;
+}
+
+function renderImpact() {
+  const { blocks } = state;
+  const total  = blocks.reduce((a,b)=>a+b.weight,0);
+  const rivers = [...new Set(blocks.map(b=>b.location))];
+  const stats = [
+    { icon:"🌊", label:"Plastic removed from waterways",    value:`${fmt(total)} kg`,                  color:C.blue      },
+    { icon:"🌿", label:"CO₂ equivalent offset",             value:`${fmt(Math.round(total*2.1))} kg`,  color:C.primary   },
+    { icon:"🐟", label:"Marine ecosystem benefit",          value:`${rivers.length} river systems`,    color:C.blueLt    },
+    { icon:"♻️", label:"Plastic entering circular economy", value:`${Math.round(total*0.87)} kg`,      color:"#1D9E75"   },
+    { icon:"🗑️", label:"Landfill space saved",              value:`${(total*0.004).toFixed(1)} m³`,   color:C.amber     },
+    { icon:"🏭", label:"Recycling companies engaged",       value:`${USERS.filter(u=>u.role==="buyer").length} active buyers`, color:"#7F77DD" },
+  ].map(s => `<div class="card">
+    <span style="font-size:28px">${s.icon}</span>
+    <p style="margin:10px 0 4px;font-size:12px;color:var(--text-secondary)">${esc(s.label)}</p>
+    <p style="margin:0;font-size:18px;font-weight:600;color:${s.color}">${esc(s.value)}</p>
+  </div>`).join("");
+  const riverRows = rivers.map(r => {
+    const w = blocks.filter(b=>b.location===r).reduce((a,b)=>a+b.weight,0);
+    const n = blocks.filter(b=>b.location===r).length;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg-secondary);border-radius:var(--radius-md);flex-wrap:wrap;gap:6px">
+      <span style="font-size:12px;display:flex;align-items:center;gap:6px">📍 ${esc(r)}</span>
+      <span style="font-size:12px;color:${C.primary};font-weight:500">${w} kg · ${n} block${n>1?"s":""}</span>
+    </div>`;
+  }).join("");
+  return `<div class="page-pad">
+    <h2 style="margin:0 0 0.5rem;font-weight:600;font-size:20px">Environmental Impact</h2>
+    <p style="color:var(--text-secondary);margin:0 0 1.5rem;font-size:14px">RiverGuard's contribution to a cleaner India</p>
+    <div class="impact-grid">${stats}</div>
+    <div class="card">
+      <h3 style="margin:0 0 1rem;font-weight:500;font-size:14px">Rivers cleaned by RiverGuard AI</h3>
+      <div style="display:flex;flex-direction:column;gap:8px">${riverRows}</div>
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════════════
+   BID MODAL
+════════════════════════════════════════════════ */
+function renderModal() {
+  const existing = document.getElementById("modal-overlay");
+  if (existing) existing.remove();
+  if (!state.bidModal) return;
+  const block = state.bidModal;
+  const blockBids = state.bids.filter(b=>b.blockId===block.id).sort((a,b)=>b.amount-a.amount);
+  const topBid = blockBids.find(b=>b.status==="pending");
+  const minBid = topBid ? topBid.amount+100 : block.price;
+  const bidHistory = blockBids.length ? blockBids.map((b,i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:0.5px solid var(--border-tertiary)">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:12px">${esc(b.buyerName)}</span>
+        ${i===0&&b.status==="pending"?`<span style="background:#E1F5EE;color:#085041;font-size:10px;padding:2px 6px;border-radius:99px">Top</span>`:""}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:13px;font-weight:500;color:${C.primary}">₹${fmt(b.amount)}</span>
+        ${badgeHtml(b.status)}
+      </div>
+    </div>`).join("") :
+    `<p style="font-size:12px;color:var(--text-secondary);margin:0">No bids yet — be the first!</p>`;
+  const bidInput = state.user?.role==="buyer" && block.status!=="sold" ? `
+    <div>
+      <p id="bid-error" class="error-box" style="display:none"></p>
+      <label class="field-label">Your bid — minimum ₹${fmt(minBid)}</label>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <input id="bid-input" type="number" placeholder="≥ ${minBid}"
+          class="input" style="flex:1"
+          onkeydown="if(event.key==='Enter')submitBid()" />
+        <button class="btn-primary" onclick="submitBid()">Place Bid</button>
+      </div>
+    </div>` :
+    block.status==="sold" ? `<div style="background:#F1EFE8;border-radius:var(--radius-md);padding:12px;text-align:center;font-size:13px;color:#555">This block has been sold.</div>` : "";
+  const detailCells = [
+    ["Type", badgeHtml(block.type)],
+    ["Weight", `${block.weight} kg`],
+    ["Purity", `${block.purity}%`],
+    ["Base price", `₹${fmt(block.price)}`],
+    ["Collected", block.collected],
+    ["Status", badgeHtml(block.status)],
+  ].map(([k,v]) => `<div class="modal-detail-cell">
+    <p class="modal-detail-label">${k}</p>
+    <p class="modal-detail-val">${v}</p>
+  </div>`).join("");
+  const overlay = document.createElement("div");
+  overlay.id = "modal-overlay";
+  overlay.className = "modal-overlay";
+  overlay.addEventListener("click", e => { if (e.target===overlay) closeBidModal(); });
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 style="margin:0;font-weight:600">${esc(block.name)}</h3>
+          <p style="margin:2px 0 0;font-size:12px;color:var(--text-secondary)">📍 ${esc(block.location)}</p>
+        </div>
+        <button class="modal-close" onclick="closeBidModal()">×</button>
+      </div>
+      <div class="modal-detail-grid">${detailCells}</div>
+      <p style="font-size:12px;color:var(--text-secondary);margin:0 0 1rem;line-height:1.5">${esc(block.desc)}</p>
+      <div style="margin-bottom:1.25rem">
+        <h4 style="margin:0 0 8px;font-weight:500;font-size:13px">Bid history (${blockBids.length})</h4>
+        ${bidHistory}
+      </div>
+      ${bidInput}
+    </div>`;
+  document.body.appendChild(overlay);
+  setTimeout(() => { const inp = document.getElementById("bid-input"); if (inp) inp.focus(); }, 80);
+}
+
+/* ════════════════════════════════════════════════
+   DRAWER (mobile)
+════════════════════════════════════════════════ */
+function openDrawer()  { state.mobileDrawerOpen = true;  renderShell(); }
+function closeDrawer() { state.mobileDrawerOpen = false; renderShell(); }
+
+/* ════════════════════════════════════════════════
+   RENDER ENGINE
+════════════════════════════════════════════════ */
+function renderPage() {
+  const el = document.getElementById("page");
+  if (!el) return;
+  const u = state.user;
+  let html = "";
+  if (u?.role==="admin") {
+    if (state.activePage==="dashboard") html = renderDashboard();
+    else if (state.activePage==="inventory") html = renderInventory();
+    else if (state.activePage==="bids")      html = renderManageBids();
+    else if (state.activePage==="analytics") html = renderAnalytics();
+    else if (state.activePage==="users")     html = renderUsers();
+  } else {
+    if (state.activePage==="marketplace") html = renderMarketplace();
+    else if (state.activePage==="mybids") html = renderMyBids();
+    else if (state.activePage==="orders") html = renderOrders();
+    else if (state.activePage==="impact") html = renderImpact();
+  }
+  el.innerHTML = html;
+}
+
+function renderShell() {
+  const appEl = document.getElementById("app");
+  const nav = currentNav();
+  const u = state.user;
+  const current = nav.find(n=>n.id===state.activePage);
+  const notifEl = document.getElementById("notif-container");
+
+  appEl.innerHTML = `
+    <div id="notif-container"></div>
+    <div id="shell">
+      <!-- Desktop sidebar -->
+      <div id="sidebar" style="display:flex;flex-direction:column">
+        ${sidebarHtml(false)}
+      </div>
+      <!-- Mobile drawer overlay -->
+      <div id="drawer-overlay" class="${state.mobileDrawerOpen?"open":""}">
+        <div id="drawer-sidebar" style="background:${C.primaryDk}">
+          ${sidebarHtml(true)}
+        </div>
+        <div style="flex:1" onclick="closeDrawer()"></div>
+      </div>
+      <div id="main-content">
+        <!-- Mobile header -->
+        <div id="mobile-header">
+          <button class="mh-menu" onclick="openDrawer()">☰</button>
+          <div class="mh-title">
+            <span style="font-size:16px">🌊</span>
+            <span>${esc(current?.label||"RiverGuard")}</span>
+          </div>
+          <div class="mh-spacer"></div>
+        </div>
+        <!-- Page content -->
+        <div id="page"></div>
+      </div>
+    </div>`;
+
+  renderPage();
+  renderNotifs();
+}
+
+function renderAll() {
+  if (!state.user) {
+    document.getElementById("app").innerHTML = `
+      <div id="notif-container"></div>
+      ${renderLoginPage()}`;
+    renderNotifs();
+  } else {
+    renderShell();
+  }
+}
+
+/* ════════════════════════════════════════════════
+   BOOT
+════════════════════════════════════════════════ */
+renderAll();
+</script>
+</body>
+</html>
